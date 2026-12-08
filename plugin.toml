@@ -1,0 +1,40 @@
+# Data-only plugin (no WASM): device providers for .NET iOS and Android run configurations.
+id = "alextrevisan.dotnet-mobile"
+name = ".NET Mobile Devices"
+version = "0.5.0"
+description = "Pick the iOS simulator, Android emulator or connected phone for .NET for iOS and Android run configurations (`net*-ios`, `net*-android`) from the device chooser in the title bar. A shut-down Android emulator is booted before the run. iOS needs macOS; Android works on macOS and Linux. See the README."
+authors = ["Alexandro Trevisan"]
+license = "MIT"
+homepage = "https://github.com/alextrevisan/openidea-dotnet-mobile"
+icon = "icons/dotnet-mobile.svg"
+icon-dark = "icons/dotnet-mobile_dark.svg"
+categories = ["frameworks", "tools"]
+engines.openidea = "^1.21"
+
+[capabilities]
+required = ["process:sh"]
+
+[capabilities.reasons]
+"process:sh" = "Runs the plugin's device scripts, which list simulators with `xcrun simctl` and emulators and phones with the Android SDK's `adb` and `emulator`, and boot the emulator you choose."
+
+# iOS simulators, for configurations that run a `net*-ios` target framework.
+[[contributes.devices]]
+id = "ios-simulators"
+name = "iOS Simulators"
+command = "sh"
+args = ["./devices/ios-simulators.sh"]
+appliesTo = "net\\d+\\.\\d+-ios"
+runArgs = ["--device", "${device.id}"]
+env = { SIMULATOR_UDID = "${device.id}", SIMULATOR_NAME = "${device.name}" }
+
+# Android emulators (AVDs, running or not) and connected phones, for `net*-android`.
+# `prepare` boots a shut-down AVD and prints its adb serial.
+[[contributes.devices]]
+id = "android"
+name = "Android Devices"
+command = "sh"
+args = ["./devices/android.sh", "list"]
+appliesTo = "net\\d+\\.\\d+-android"
+prepare = ["sh", "./devices/android.sh", "prepare", "${device.id}"]
+runArgs = ["--device", "${device.id}"]
+env = { ANDROID_SERIAL = "${device.id}" }
